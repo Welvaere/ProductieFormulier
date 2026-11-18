@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Productieformulier</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/">Productieformulier</a>
+    <div class="who">
+      <label>Station
+        <select id="me-station"></select>
+      </label>
+      <a class="btn small ghost" href="#/config">Config</a>
+    </div>
+  </header>
+  <div id="savestate" class="savestate" aria-live="polite"></div>
+  <main id="app"></main>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

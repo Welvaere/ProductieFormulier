@@ -1,0 +1,219 @@
+{
+  "stations": [
+    {
+      "nummer": 1,
+      "taken": [
+        "Kuip controleren op schade",
+        "Assembleren van kuip"
+      ],
+      "datumtijd_label": "Dag en tijd geboord",
+      "groepen": [
+        {
+          "titel": "Station 1",
+          "checks": [
+            {
+              "id": "check_aanlevering_kuip",
+              "label": "Check aanlevering kuip"
+            },
+            {
+              "id": "geen_schade",
+              "label": "Geen schade?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nummer": 2,
+      "taken": [
+        "Checken station 1",
+        "Voormontage systemen",
+        "Stellen op bodem",
+        "Checklist station 2"
+      ],
+      "datumtijd_label": "Dag en tijd gekit",
+      "groepen": [
+        {
+          "titel": "Checken station 1",
+          "checks": [
+            {
+              "id": "schoon_aangeleverd",
+              "label": "Kuip schoon aangeleverd?"
+            },
+            {
+              "id": "sticker_aanwezig",
+              "label": "Sticker aanwezig?"
+            }
+          ]
+        },
+        {
+          "titel": "Station 2",
+          "checks": [
+            {
+              "id": "inbouwdelen_gekit",
+              "label": "Alle inbouwdelen gekit?"
+            },
+            {
+              "id": "geen_kit_in_kuip",
+              "label": "Geen kit meer in de kuip?"
+            },
+            {
+              "id": "piepschuimbodem_vast",
+              "label": "Zit de piepschuimbodem vast?"
+            },
+            {
+              "id": "pro_kachel_paaltjes",
+              "label": "Zijn de pro kachel paaltjes aanwezig?"
+            },
+            {
+              "id": "stelhoogte",
+              "label": "Is de stel hoogte goed?"
+            },
+            {
+              "id": "waterpas",
+              "label": "Staat de tub waterpas boven de bodem?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nummer": 3,
+      "taken": [
+        "Checken station 2",
+        "Afmontage systemen",
+        "Checklist station 3"
+      ],
+      "datumtijd_label": "Dag en tijd slangen gekit",
+      "groepen": [
+        {
+          "titel": "Checken station 2",
+          "checks": [
+            {
+              "id": "stelhoogte_s2",
+              "label": "Is de stel hoogte goed?"
+            },
+            {
+              "id": "waterpas_s2",
+              "label": "Staat de tub waterpas boven de bodem?"
+            }
+          ]
+        },
+        {
+          "titel": "Station 3",
+          "checks": [
+            {
+              "id": "motoren_vast",
+              "label": "Staan de motoren, verwarmings pack & led schakelbox vast?"
+            },
+            {
+              "id": "slangen_vast",
+              "label": "Zitten de slangen vast/gelijmd?"
+            },
+            {
+              "id": "schakel_slangen",
+              "label": "Schakel slangen aanwezig?"
+            },
+            {
+              "id": "balboa_setup4",
+              "label": "Balboa systeem ingesteld op setup 4?"
+            },
+            {
+              "id": "wartels",
+              "label": "Zijn alle wartels vastgedraaid?"
+            },
+            {
+              "id": "slangen_gekit",
+              "label": "Zijn de slangen gekit?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nummer": 4,
+      "taken": [
+        "Checken station 3",
+        "Testen"
+      ],
+      "datumtijd_label": "Dag en tijd getest",
+      "groepen": [],
+      "lijst": {
+        "kop": "Lekkages",
+        "veld_label": "Het onderdeel dat lek is",
+        "toevoegen": "Lek toevoegen",
+        "opgelost": true
+      },
+      "resultaat": {
+        "label": "Test goed?",
+        "opties": [
+          "Goed",
+          "Fout"
+        ]
+      }
+    },
+    {
+      "nummer": 5,
+      "taken": [
+        "Hout schroeven",
+        "Checklist station 5",
+        "Inpakken",
+        "Kantelen"
+      ],
+      "datumtijd_label": "Dag en tijd ingepakt",
+      "groepen": [
+        {
+          "titel": "Station 5",
+          "checks": [
+            {
+              "id": "geen_splinters",
+              "label": "Geen splinters meer aan onderkant plank?"
+            },
+            {
+              "id": "uitendor_platen",
+              "label": "Utendor platen gemonteerd?"
+            },
+            {
+              "id": "filterpomp_koppelingen",
+              "label": "Koppelingen van filterpomp er aangezet?"
+            },
+            {
+              "id": "kachel_slangen",
+              "label": "Kachel slangen op de juiste maat?"
+            },
+            {
+              "id": "schroeven_niet_te_diep",
+              "label": "Schroeven niet te diep in hout?"
+            },
+            {
+              "id": "balboasticker",
+              "label": "Zit de balboasticker goed?"
+            },
+            {
+              "id": "drukknoppen",
+              "label": "Werken de drukknoppen?"
+            },
+            {
+              "id": "rand_schoon",
+              "label": "Rand van de tub schoongemaakt?"
+            }
+          ]
+        }
+      ],
+      "lijst": {
+        "kop": null,
+        "veld_label": "Fout, waarom?",
+        "toevoegen": "Fout toevoegen",
+        "opgelost": true,
+        "alleen_bij": "Fout"
+      },
+      "resultaat": {
+        "label": "Eindcontrole",
+        "opties": [
+          "Goed",
+          "Fout"
+        ]
+      }
+    }
+  ]
+}
