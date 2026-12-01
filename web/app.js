@@ -99,46 +99,50 @@ const HEADER_FIELDS = [
   { key: "dealnummer", label: "deal", prefix: "S", maxlength: 5, required: true, digitsOnly: true,
     toText: (v) => digits((v || "").replace(/^S/i, "")), toValue: (x) => (x ? "S" + x : ""),
     normalize: (x) => digits(x.replace(/^S/i, "")).slice(0, 5),
-    error: (x) => (x && x.length !== 5 ? "Dealnummer moet uit 5 cijfers bestaan" : null) },
+    error: (x) => (x && x.length !== 5 ? "Moet 5 cijfers zijn" : null) },
   { key: "volgnummer", label: "volgnr", maxlength: 6, required: false, digitsOnly: true,
     toText: (v) => digits(v || ""), toValue: (x) => x, normalize: (x) => digits(x).slice(0, 6), error: () => null },
   { key: "productieweek", label: "week", maxlength: 2, required: true, digitsOnly: true,
     toText: (v) => digits(v || ""), toValue: (x) => x, normalize: (x) => digits(x).slice(0, 2),
-    error: (x) => (x && (+x < 1 || +x > 52) ? "Week moet tussen 1 en 52 liggen" : null),
+    error: (x) => (x && (+x < 1 || +x > 52) ? "Kies week 1 t/m 52" : null),
     warn: (x) => {
       if (!x || +x < 1 || +x > 52) return null;
       const cur = isoWeek(), d = Math.abs(+x - cur);
-      return Math.min(d, 52 - d) > 2 ? `Let op: huidige week is ${cur}` : null;
+      return Math.min(d, 52 - d) > 2 ? `Let op: nu is het week ${cur}` : null;
     } },
   { key: "kuipcode", label: "kuip", maxlength: 12, required: true,
     toText: (v) => v || "", toValue: (x) => x,
     normalize: (x) => { const d = digits(x).slice(0, 11); return d.length > 6 ? d.slice(0, 6) + "-" + d.slice(6) : d; },
-    error: (x) => (x && !/^\d{6}-\d{5}$/.test(x) ? "Formaat: 6 cijfers, streepje, 5 cijfers (bijv. 729473-73829)" : null) },
+    error: (x) => (x && !/^\d{6}-\d{5}$/.test(x) ? "Formaat: 000000-00000" : null) },
 ];
 // Bouwt één invulveld. onChange(value, error) wordt na elke wijziging aangeroepen.
+// Meldingen (fout/waarschuwing) verschijnen pas als je het veld verlaat, niet tijdens het typen.
 function headerField(def, value, onChange, disabled = false) {
   const hint = h("div", { class: "hint" });
   const label = h("label", { class: "field" });
-  const check = (x, raw) => {
-    let err = def.error(x), warn = null;
-    if (!err && def.required && !x) err = "Verplicht";
-    if (!err) warn = def.warn ? def.warn(x) : null;
-    if (!err && def.digitsOnly && raw != null && /\D/.test(def.key === "dealnummer" ? raw.replace(/^S/i, "") : raw)) err = "Alleen cijfers";
+  let rejected = false; // tijdens het typen zijn er tekens weggehaald (alleen cijfers)
+  const problem = (x) => def.error(x) || (def.required && !x ? "Verplicht" : null);
+  const show = (x) => {
+    const err = problem(x) || (rejected ? "Alleen cijfers" : null);
+    const warn = err ? null : def.warn ? def.warn(x) : null;
     label.className = "field" + (err ? " bad" : warn ? " warn" : "");
     hint.textContent = err || warn || "";
-    return err && err !== "Alleen cijfers" ? err : null; // "alleen cijfers" is alleen een melding: de ongeldige tekens zijn al weggehaald
+    rejected = false;
+    return problem(x);
   };
   const input = h("input", { inputmode: "numeric", autocomplete: "off", maxlength: def.maxlength, disabled,
     value: def.toText(value),
+    onblur: () => show(input.value),
     oninput: (e) => {
       const raw = e.target.value;
+      if (def.digitsOnly && /\D/.test(def.key === "dealnummer" ? raw.replace(/^S/i, "") : raw)) rejected = true;
       e.target.value = def.normalize(raw);
-      const err = check(e.target.value, raw);
-      onChange(def.toValue(e.target.value), err);
+      label.className = "field"; hint.textContent = ""; // niet storen tijdens het typen
+      onChange(def.toValue(e.target.value), problem(e.target.value));
     } });
   label.append(t(def.label), def.prefix ? h("div", { class: "prefixed" }, h("span", { class: "prefix" }, def.prefix), input) : input, hint);
-  if (def.toText(value)) check(def.toText(value), null);
-  return { el: label, input, validate: () => check(input.value, null) };
+  if (def.toText(value)) show(def.toText(value));
+  return { el: label, input, validate: () => show(input.value) };
 }
 let pollTimer = null;
 
@@ -268,7 +272,7 @@ async function viewForm(app, id) {
   const form = await api("forms/" + encodeURIComponent(id));
   const unlocked = new Set();
   let showAll = !S.me.station; // met een gekozen station zie je alleen je eigen station
-  const wrap = h("div");
+  const wrap = h("div", { class: "form-view" });
   app.append(wrap);
 
   const saveHeader = (key) => queueSave(`h:${id}:${key}`, () => api(`forms/${encodeURIComponent(id)}/header`, { method: "PUT",
@@ -283,12 +287,12 @@ async function viewForm(app, id) {
         h("div", { class: "row", style: "flex:0 0 auto" },
           h("button", { class: "ghost", onclick: () => { const was = showAll; showAll = true; draw(); window.print(); showAll = was; draw(); } }, t("print")),
           h("a", { class: "btn ghost", href: `/api/forms/${encodeURIComponent(id)}/export.xlsx` }, t("exportOne")))),
-      h("div", { class: "card" },
+      h("div", { class: "card head-card" },
         h("div", { class: "row" },
           HEADER_FIELDS.map((def) => headerField(def, form[def.key], (v, err) => { if (!err) { form[def.key] = v; saveHeader(def.key); } }).el))),
-      S.me.station ? h("div", { class: "no-print", style: "margin-bottom:1rem" },
+      ...(S.me.station ? [h("div", { class: "no-print", style: "margin-bottom:1rem" },
         h("button", { class: "ghost small", onclick: () => { showAll = !showAll; draw(); } },
-          showAll ? `Alleen station ${S.me.station} tonen` : "Alle stations tonen")) : null,
+          showAll ? `Alleen station ${S.me.station} tonen` : "Alle stations tonen"))] : []),
       ...S.stations.filter((st) => showAll || String(st.nummer) === S.me.station).map((st) => sectionCard(st)));
     window.scrollTo(0, scrollY);
   };
@@ -350,6 +354,40 @@ async function viewForm(app, id) {
       paint();
       return h("div", { class: "check", style: "margin-top:.5rem" }, h("strong", { class: "label" }, st.resultaat.label), seg);
     };
+    // Eindcontrole: vragenlijst uit config/eindcontrole.json. Een vraag met `toon_als` verschijnt pas als
+    // de vraag waar hij van afhangt (zelf ook zichtbaar) een van de genoemde antwoorden heeft.
+    const ecBlock = () => {
+      const EC = st.eindcontrole;
+      if (!EC) return null;
+      const ans = (sec.eindcontrole = sec.eindcontrole || {});
+      const byId = Object.fromEntries(EC.secties.flatMap((s) => s.vragen).map((q) => [q.id, q]));
+      const visible = (q) => !q.toon_als || (visible(byId[q.toon_als.vraag]) && q.toon_als.is.includes(ans[q.toon_als.vraag]));
+      const box = h("div", { class: "ec" });
+      const hint = (q) => (q.hint ? h("small", { class: "ec-hint" }, q.hint) : null);
+      const question = (q) => {
+        const v = ans[q.id] || "";
+        if (q.type === "tekst")
+          return h("label", { class: "field ec-q" }, q.label, hint(q),
+            h("input", { value: v, disabled: dis, oninput: (e) => { ans[q.id] = e.target.value; change(); } }));
+        const bad = (o) => (q.fout || []).includes(o) || !!q.meldingen?.[o];
+        return h("div", { class: "ec-q" },
+          h("div", { class: "check" }, h("span", { class: "label" }, q.label, hint(q)),
+            h("div", { class: "seg text" }, q.opties.map((o) =>
+              h("button", { type: "button", disabled: dis, class: (v === o ? "on " : "") + (bad(o) ? "fout" : "pick"),
+                onclick: () => { if (ans[q.id] === o) delete ans[q.id]; else ans[q.id] = o; paint(); change(); } }, o)))),
+          q.meldingen?.[v] ? h("div", { class: "ec-melding" }, q.meldingen[v]) : null,
+          q.afbeelding ? h("img", { class: "ec-img", src: q.afbeelding, alt: "" }) : null);
+      };
+      const paint = () => box.replaceChildren(h("h3", {}, EC.titel),
+        ...EC.secties.map((s) => {
+          const qs = s.vragen.filter(visible);
+          return qs.length ? h("div", { class: "ec-sec" }, h("h4", {}, s.titel), h("div", { class: "ec-list" }, qs.map(question))) : null;
+        }).filter(Boolean)); // replaceChildren zou een null als de tekst "null" tonen
+      paint();
+      return box;
+    };
+    const ecBox = ecBlock();
+
     const lijstBox = lijstBlock();
     const resBlock = resultaatBlock(lijstBox);
     const lijstEnResultaat = st.lijst && st.lijst.alleen_bij ? [resBlock, lijstBox] : [lijstBox, resBlock];
@@ -384,7 +422,7 @@ async function viewForm(app, id) {
         if (iso) { sec.datumtijd = iso; change(); }
       } });
 
-    return h("section", { class: "card section" + (isCurrent ? " current" : "") + (editable ? "" : " locked") },
+    return h("section", { "data-station": n, class: "card section" + (isCurrent ? " current" : "") + (editable ? "" : " locked") },
       h("div", { class: "section-head" },
         h("h2", {}, `${t("station")} ${st.nummer}`),
         sec.afgerond ? h("span", { class: "finished-note" }, `✓ ${t("finishedAt")} ${fmtDT(sec.afgerond)}`)
@@ -397,11 +435,12 @@ async function viewForm(app, id) {
             h("button", { type: "button", class: "ghost", disabled: dis, onclick: () => { sec.datumtijd = nowLocal(); nuInput.value = fmtDT(sec.datumtijd); nuInput.style.outline = ""; change(); } }, t("now")))),
         h("label", { class: "field" }, t("time"),
           h("input", { inputmode: "decimal", value: sec.tijd, disabled: dis, oninput: (e) => { sec.tijd = e.target.value; change(); } }))),
-      ...st.groepen.map((g) => h("div", {}, h("h3", {}, g.titel), g.checks.map(checkRow))),
+      ...st.groepen.map((g) => h("div", { class: "group" }, h("h3", {}, g.titel), h("div", { class: "checks" }, g.checks.map(checkRow)))),
+      ecBox,
       ...lijstEnResultaat,
-      h("label", { class: "field", style: "margin-top:1rem" }, t("notes"),
+      h("label", { class: "field notes", style: "margin-top:1rem" }, t("notes"),
         h("textarea", { disabled: dis, oninput: (e) => { sec.opmerkingen = e.target.value; change(); } }, sec.opmerkingen)),
-      h("div", { class: "row", style: "margin-top:1rem;align-items:end" },
+      h("div", { class: "row name-row", style: "margin-top:1rem;align-items:end" },
         h("label", { class: "field" }, t("name"), naamSel),
         finishBtn),
       errBox);

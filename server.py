@@ -22,6 +22,28 @@ DATA_DIR = Path(os.environ.get("DATA_DIR", ROOT / "data"))
 FORMS_DIR = DATA_DIR / "forms"
 CONFIG_FILE = DATA_DIR / "config.json"
 STATIONS = json.loads((ROOT / "config" / "stations.json").read_text(encoding="utf-8"))["stations"]
+
+
+def attach_eindcontrole():
+    """Hangt de vragenlijst uit config/eindcontrole.json aan het station dat daarin staat."""
+    path = ROOT / "config" / "eindcontrole.json"
+    if not path.exists():
+        return
+    ec = json.loads(path.read_text(encoding="utf-8"))
+    nummer = ec.pop("station")
+    station = next(s for s in STATIONS if s["nummer"] == nummer)
+    seen = set()
+    for sectie in ec["secties"]:
+        for q in sectie["vragen"]:
+            cond = q.get("toon_als")
+            # een vraag mag alleen afhangen van een eerdere vraag, en id's zijn uniek
+            if q["id"] in seen or (cond and cond["vraag"] not in seen):
+                raise ValueError(f"config/eindcontrole.json: ongeldige vraag {q['id']!r}")
+            seen.add(q["id"])
+    station["eindcontrole"] = ec
+
+
+attach_eindcontrole()
 STATION_NUMBERS = [s["nummer"] for s in STATIONS]
 LAST_STATION = max(STATION_NUMBERS)
 DONE = LAST_STATION + 1  # huidig_station value of a finished form
@@ -36,6 +58,7 @@ MIME = {
     ".json": "application/json; charset=utf-8",
     ".svg": "image/svg+xml",
     ".png": "image/png",
+    ".jpg": "image/jpeg",
     ".ico": "image/x-icon",
 }
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -96,8 +119,37 @@ def load_config():
     return {"namen": []}
 
 
+def ec_questions(station):
+    """[(titel van de sectie, vraag)] van de eindcontrole van dit station (leeg als er geen is)."""
+    ec = station.get("eindcontrole")
+    return [(sec["titel"], q) for sec in ec["secties"] for q in sec["vragen"]] if ec else []
+
+
+def ec_visible(station, answers):
+    """Id's van de vragen die bij deze antwoorden getoond worden (vraag zichtbaar + antwoord klopt)."""
+    qs = {q["id"]: q for _, q in ec_questions(station)}
+    memo = {}
+
+    def vis(qid):
+        if qid not in memo:
+            cond = qs[qid].get("toon_als")
+            memo[qid] = not cond or (vis(cond["vraag"]) and answers.get(cond["vraag"]) in cond["is"])
+        return memo[qid]
+
+    return {qid for qid in qs if vis(qid)}
+
+
+def ec_rows(station, sec):
+    """[(sectietitel, vraag, antwoord)] van de zichtbare vragen; antwoord is "" als nog niet ingevuld."""
+    answers = sec.get("eindcontrole", {})
+    vis = ec_visible(station, answers)
+    return [(t, q, answers.get(q["id"], "")) for t, q in ec_questions(station) if q["id"] in vis]
+
+
 def empty_section(station):
     sec = {"naam": "", "tijd": "", "datumtijd": "", "checks": {}, "opmerkingen": "", "afgerond": None}
+    if station.get("eindcontrole"):
+        sec["eindcontrole"] = {}
     if station.get("lijst"):
         sec["lijst"] = []
     if station.get("resultaat"):
@@ -123,6 +175,19 @@ def clean_section(station, body):
     known = {c["id"] for g in station["groepen"] for c in g["checks"]}
     checks = body.get("checks") if isinstance(body.get("checks"), dict) else {}
     sec["checks"] = {k: v for k, v in checks.items() if k in known and v in ("ok", "fout")}
+    if station.get("eindcontrole"):
+        qs = {q["id"]: q for _, q in ec_questions(station)}
+        given = body.get("eindcontrole") if isinstance(body.get("eindcontrole"), dict) else {}
+        for qid, v in given.items():
+            q = qs.get(qid)
+            if not q or not isinstance(v, str):
+                continue
+            if q["type"] == "keuze":
+                v = v if v in q["opties"] else ""
+            else:
+                v = clean_str(v, 1000)
+            if v:
+                sec["eindcontrole"][qid] = v
     if station.get("lijst"):
         rows = body.get("lijst") if isinstance(body.get("lijst"), list) else []
         sec["lijst"] = [
@@ -224,6 +289,9 @@ def missing_for_finish(station, sec):
         for c in g["checks"]:
             if c["id"] not in sec["checks"]:
                 missing.append(c["label"])
+    for titel, q, answer in ec_rows(station, sec):
+        if not answer:
+            missing.append(f"{titel}: {q['label']}")
     if station.get("resultaat") and not sec.get("resultaat"):
         missing.append(station["resultaat"]["label"])
     return missing
@@ -328,6 +396,16 @@ def export_form(form):
             ws[ws.max_row][0].font = bold
             for c in g["checks"]:
                 ws.append(["", c["label"], mark(sec["checks"].get(c["id"]))])
+        if s.get("eindcontrole"):
+            ws.append([s["eindcontrole"]["titel"]])
+            ws[ws.max_row][0].font = bold
+            last = None
+            for titel, q, answer in ec_rows(s, sec):
+                if titel != last:
+                    ws.append([titel])
+                    ws[ws.max_row][0].font = bold
+                    last = titel
+                ws.append(["", q["label"], answer])
         if s.get("lijst"):
             rows = lijst_rows(s, sec)
             if rows:
@@ -362,6 +440,7 @@ def export_overview(forms):
         header += [p + "naam", p + "tijd (min)", p + s["datumtijd_label"].lower(), p + "afgerond"]
         for g in s["groepen"]:
             header += [f"{p}{c['label']}" for c in g["checks"]]
+        header += [f"{p}{t}: {q['label']}" for t, q in ec_questions(s)]
         if s.get("resultaat"):
             header.append(p + s["resultaat"]["label"])
         if s.get("lijst"):
@@ -379,6 +458,8 @@ def export_overview(forms):
             row += [sec["naam"], to_number(sec["tijd"]), fmt_dt(sec["datumtijd"]), fmt_dt(sec["afgerond"])]
             for g in s["groepen"]:
                 row += [mark(sec["checks"].get(c["id"])) for c in g["checks"]]
+            shown = {q["id"]: a for _, q, a in ec_rows(s, sec)}
+            row += [shown.get(q["id"], "") for _, q in ec_questions(s)]
             if s.get("resultaat"):
                 row.append(sec.get("resultaat", ""))
             if s.get("lijst"):

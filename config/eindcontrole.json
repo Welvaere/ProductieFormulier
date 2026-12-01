@@ -1,0 +1,224 @@
+{
+  "station": 5,
+  "titel": "Eindcontrole",
+  "secties": [
+    {
+      "titel": "Algemeen",
+      "vragen": [
+        {"id": "juiste_tub", "type": "keuze", "label": "Is het de juiste tub?",
+         "opties": ["Ja", "Nee"], "meldingen": {"Nee": "Tub dient afgekeurd te worden."}},
+        {"id": "kuipcode_op_bon", "type": "keuze", "label": "Staat de kuipcode op de werkbon?",
+         "opties": ["Ja", "Nee"], "meldingen": {"Nee": "Zo snel mogelijk alsnog invullen."}},
+        {"id": "kuipcode_bon", "type": "tekst", "label": "Wat is de kuipcode?",
+         "toon_als": {"vraag": "kuipcode_op_bon", "is": ["Nee"]}},
+        {"id": "timer", "type": "keuze", "label": "Heb je de timer aangezet?", "opties": ["Ja"]},
+        {"id": "taktijdenbon", "type": "keuze", "label": "Is de taktijdenbon ingevuld door elk station?",
+         "opties": ["Ja", "Nee"],
+         "meldingen": {"Nee": "Informatie moet worden ingevuld door het juiste station. Direct laten uitvoeren."}}
+      ]
+    },
+    {
+      "titel": "Optie maatwerk",
+      "vragen": [
+        {"id": "maatwerk", "type": "keuze", "label": "Is er een optie maatwerk aanwezig?", "opties": ["Ja", "Nee"]},
+        {"id": "maatwerk_wat", "type": "tekst", "label": "Wat voor optie maatwerk is er aanwezig?",
+         "toon_als": {"vraag": "maatwerk", "is": ["Ja"]}},
+        {"id": "maatwerk_uitgevoerd", "type": "keuze", "label": "Is dit uitgevoerd zoals het op de bon staat?",
+         "hint": "Lees goed hoe het omschreven is. Is de omschrijving niet duidelijk genoeg, laat het dan weten in de opmerkingen bij afronding.",
+         "opties": ["Ja", "Nee"],
+         "meldingen": {"Nee": "Tub dient te worden afgekeurd. Stop met de eindcontrole."},
+         "toon_als": {"vraag": "maatwerk", "is": ["Ja"]}},
+        {"id": "maatwerk_probleem", "type": "tekst", "label": "Wat gaat er mis?",
+         "toon_als": {"vraag": "maatwerk_uitgevoerd", "is": ["Nee"]}},
+        {"id": "maatwerk_oplossing", "type": "tekst", "label": "Hoe kan dit alsnog opgelost worden?",
+         "toon_als": {"vraag": "maatwerk_uitgevoerd", "is": ["Nee"]}},
+        {"id": "maatwerk_opgelost", "type": "keuze", "label": "Probleem opgelost? Ga dan weer verder met de eindcontrole.",
+         "opties": ["Ja", "Nee"],
+         "toon_als": {"vraag": "maatwerk_uitgevoerd", "is": ["Nee"]}}
+      ]
+    },
+    {
+      "titel": "Isolatie",
+      "vragen": [
+        {"id": "isolatie_bon", "type": "keuze", "label": "Optie isolatie aanwezig op de bon?", "opties": ["Ja", "Nee"]},
+        {"id": "isolatie_dikte", "type": "keuze", "label": "Heeft de isolatie de juiste dikte?",
+         "opties": ["Ja", "Nee"], "meldingen": {"Nee": "Vermeld dit in de opmerkingen en meld het bij station 1."},
+         "toon_als": {"vraag": "isolatie_bon", "is": ["Ja"]}},
+        {"id": "isolatie_onder", "type": "keuze", "label": "Is er ook isolatie aanwezig op de onderzijde van de tub?",
+         "opties": ["Ja", "Nee"], "toon_als": {"vraag": "isolatie_bon", "is": ["Ja"]}}
+      ]
+    },
+    {
+      "titel": "Grote afvoer",
+      "vragen": [
+        {"id": "afvoer_bon", "type": "keuze", "label": "Optie grote afvoer aanwezig op de bon?", "opties": ["Ja", "Nee"]},
+        {"id": "afvoer_aanwezig", "type": "keuze", "label": "Grote afvoer aanwezig in de tub?",
+         "opties": ["Ja", "Nee"], "toon_als": {"vraag": "afvoer_bon", "is": ["Ja"]}},
+        {"id": "afvoer_kogelkraan", "type": "keuze", "label": "Kogelkraan vastgezet?",
+         "opties": ["Ja", "Nee"], "toon_als": {"vraag": "afvoer_bon", "is": ["Ja"]}}
+      ]
+    },
+    {
+      "titel": "Kachel",
+      "vragen": [
+        {"id": "kachel_type", "type": "keuze", "label": "Welk type kachel is aanwezig?",
+         "opties": ["Welstove Medium/Large", "Welstove Pro", "Geen Welstove", "Biodiesel kachel",
+                    "Biodiesel + Welstove Medium/Large", "Biodiesel + Welstove Pro", "Luks kachel"]},
+        {"id": "luks_montage", "type": "keuze", "label": "Is de Luks kachel goed gemonteerd en lekvrij?",
+         "opties": ["Ja", "Nee"], "toon_als": {"vraag": "kachel_type", "is": ["Luks kachel"]}},
+        {"id": "biodiesel_koppelingen", "type": "keuze", "label": "Zijn de juiste koppelingen aanwezig voor de biodiesel?",
+         "opties": ["Ja", "Nee"], "meldingen": {"Nee": "Deze moeten meteen worden toegevoegd."},
+         "toon_als": {"vraag": "kachel_type", "is": ["Biodiesel kachel", "Biodiesel + Welstove Medium/Large", "Biodiesel + Welstove Pro"]}},
+        {"id": "slangen_medium", "type": "keuze", "label": "Lengte van de slangen goed? (Medium/Large)",
+         "hint": "De lengte van de slangen moet 30 cm zijn.", "opties": ["Ja", "Nee"],
+         "toon_als": {"vraag": "kachel_type", "is": ["Welstove Medium/Large", "Biodiesel + Welstove Medium/Large"]}},
+        {"id": "slangen_pro", "type": "keuze", "label": "Lengte van de slangen goed? (Pro)",
+         "hint": "Slangen voor een Pro-kachel moeten 8 cm uit het hout steken.", "opties": ["Ja", "Nee"],
+         "toon_als": {"vraag": "kachel_type", "is": ["Welstove Pro", "Biodiesel + Welstove Pro"]}},
+        {"id": "ophangbeugels", "type": "keuze", "label": "Zijn de ophangbeugels aanwezig?",
+         "opties": ["Ja", "Nee"], "meldingen": {"Nee": "Stop met de eindcontrole. Eerst de beugels monteren!"},
+         "toon_als": {"vraag": "kachel_type", "is": ["Welstove Pro", "Biodiesel + Welstove Pro"]}}
+      ]
+    },
+    {
+      "titel": "Balboa verwarming",
+      "vragen": [
+        {"id": "balboa", "type": "keuze", "label": "Optie Balboa verwarming aanwezig op de bon?",
+         "opties": ["Ja - 3kW", "Ja - 6kW", "Nee"]}
+      ]
+    },
+    {
+      "titel": "Balboa 3kW",
+      "vragen": [
+        {"id": "b3_pack", "type": "keuze", "label": "Is het Balboa-pack gemonteerd?", "opties": ["Ja", "Nee"],
+         "toon_als": {"vraag": "balboa", "is": ["Ja - 3kW"]}},
+        {"id": "b3_display", "type": "keuze", "label": "Is het display aanwezig?", "opties": ["Ja", "Nee"],
+         "toon_als": {"vraag": "balboa", "is": ["Ja - 3kW"]}},
+        {"id": "b3_display_type", "type": "keuze", "label": "Welk display is er gemonteerd?",
+         "opties": ["Spa Touch Mini", "Balboa TP500S (standaard)"],
+         "toon_als": {"vraag": "b3_display", "is": ["Ja"]}},
+        {"id": "b3_wifi", "type": "keuze", "label": "Is het Balboa wifi-systeem aanwezig op de bon?",
+         "opties": ["Ja, en is ingebouwd in de tub", "Ja, maar niet ingebouwd in de tub", "Nee, niet aanwezig op de bon"],
+         "toon_als": {"vraag": "balboa", "is": ["Ja - 3kW"]}},
+        {"id": "b3_vast", "type": "keuze", "label": "Zitten de systemen vast?", "opties": ["Ja", "Nee"],
+         "toon_als": {"vraag": "balboa", "is": ["Ja - 3kW"]}},
+        {"id": "b3_snoeren", "type": "keuze", "label": "Zijn de snoeren/slangen netjes opgebonden?",
+         "opties": ["Ja", "Nee"], "meldingen": {"Nee": "Tub dient afgekeurd te worden."},
+         "toon_als": {"vraag": "balboa", "is": ["Ja - 3kW"]}}
+      ]
+    },
+    {
+      "titel": "Balboa 6kW",
+      "vragen": [
+        {"id": "b6_pack", "type": "keuze", "label": "Is het dubbele Balboa-pack gemonteerd?", "opties": ["Ja", "Nee"],
+         "toon_als": {"vraag": "balboa", "is": ["Ja - 6kW"]}},
+        {"id": "b6_vast", "type": "keuze", "label": "Zitten de systemen vast?", "opties": ["Ja", "Nee"],
+         "toon_als": {"vraag": "balboa", "is": ["Ja - 6kW"]}},
+        {"id": "b6_display", "type": "keuze", "label": "Is het display aanwezig?", "opties": ["Ja", "Nee"],
+         "toon_als": {"vraag": "balboa", "is": ["Ja - 6kW"]}},
+        {"id": "b6_snoeren", "type": "keuze", "label": "Zijn de snoeren/slangen netjes opgebonden?",
+         "opties": ["Ja", "Nee"], "meldingen": {"Nee": "Tub dient afgekeurd te worden."},
+         "toon_als": {"vraag": "balboa", "is": ["Ja - 6kW"]}},
+        {"id": "b6_verdeler", "type": "keuze", "label": "Krachtstroomverdeler aanwezig?",
+         "hint": "6000 watt kan namelijk niet over 1 groep.", "opties": ["Ja", "Nee"],
+         "toon_als": {"vraag": "balboa", "is": ["Ja - 6kW"]}}
+      ]
+    },
+    {
+      "titel": "Bubbelsysteem",
+      "vragen": [
+        {"id": "bubbel_bon", "type": "keuze", "label": "Optie bubbelsysteem aanwezig op de bon?", "opties": ["Ja", "Nee"]},
+        {"id": "bubbel_motor", "type": "keuze", "label": "Welke motor zit erop?",
+         "opties": ["300 Watt", "400 Watt", "700 Watt"], "toon_als": {"vraag": "bubbel_bon", "is": ["Ja"]}},
+        {"id": "bubbel_vast", "type": "keuze", "label": "Staat de bubbelmotor vast?",
+         "opties": ["Ja", "Nee"], "meldingen": {"Nee": "Tub dient afgekeurd te worden."},
+         "toon_als": {"vraag": "bubbel_bon", "is": ["Ja"]}},
+        {"id": "bubbel_snoeren", "type": "keuze", "label": "Zijn de snoeren/slangen netjes opgebonden?",
+         "opties": ["Ja", "Nee"], "meldingen": {"Nee": "Tub dient afgekeurd te worden."},
+         "toon_als": {"vraag": "bubbel_bon", "is": ["Ja"]}}
+      ]
+    },
+    {
+      "titel": "Jetsysteem",
+      "vragen": [
+        {"id": "jet_bon", "type": "keuze", "label": "Optie jetsysteem aanwezig op de bon?", "opties": ["Ja", "Nee"]},
+        {"id": "jet_aantal", "type": "keuze", "label": "Hoeveel jetsystemen zijn er in de tub aanwezig?",
+         "opties": ["1 jetsysteem", "2 jetsystemen", "Aantal komt niet overeen met de werkbon"],
+         "fout": ["Aantal komt niet overeen met de werkbon"], "toon_als": {"vraag": "jet_bon", "is": ["Ja"]}},
+        {"id": "jet_vast", "type": "keuze", "label": "Zitten de motor(en) vast?",
+         "opties": ["Ja", "Nee"], "meldingen": {"Nee": "Tub dient afgekeurd te worden."},
+         "toon_als": {"vraag": "jet_bon", "is": ["Ja"]}},
+        {"id": "jet_snoeren", "type": "keuze", "label": "Zijn alle snoeren/slangen netjes opgebonden?",
+         "opties": ["Ja", "Nee"], "meldingen": {"Nee": "Tub dient afgekeurd te worden."},
+         "toon_als": {"vraag": "jet_bon", "is": ["Ja"]}}
+      ]
+    },
+    {
+      "titel": "Onderwaterverlichting",
+      "vragen": [
+        {"id": "led_bon", "type": "keuze", "label": "Optie onderwaterverlichting aanwezig op de bon?", "opties": ["Ja", "Nee"]},
+        {"id": "led_aantal", "type": "keuze", "label": "Hoeveel ledverlichting is aanwezig in de tub?",
+         "opties": ["1 onderwaterverlichting", "2 onderwaterverlichtingen", "Aantal lampjes komt niet overeen met de werkbon"],
+         "fout": ["Aantal lampjes komt niet overeen met de werkbon"], "toon_als": {"vraag": "led_bon", "is": ["Ja"]}},
+        {"id": "led_snoeren", "type": "keuze", "label": "Zijn alle snoeren netjes opgebonden?",
+         "opties": ["Ja", "Nee"], "meldingen": {"Nee": "Tub dient afgekeurd te worden."},
+         "toon_als": {"vraag": "led_bon", "is": ["Ja"]}}
+      ]
+    },
+    {
+      "titel": "Filtersysteem",
+      "vragen": [
+        {"id": "filter_bon", "type": "keuze", "label": "Optie filtersysteem aanwezig op de bon?", "opties": ["Ja", "Nee"]},
+        {"id": "filter_graden", "type": "keuze", "label": "Op welke graden zit het filtersysteem?",
+         "opties": ["60", "300", "Anders"], "toon_als": {"vraag": "filter_bon", "is": ["Ja"]}},
+        {"id": "filter_graden_anders", "type": "tekst", "label": "Op hoeveel graden zit het filtersysteem?",
+         "toon_als": {"vraag": "filter_graden", "is": ["Anders"]}},
+        {"id": "filter_koppeling", "type": "keuze", "label": "Is de juiste koppeling gemonteerd?",
+         "opties": ["Normale koppeling", "Koppeling voor Hjorn/Ovalti", "Koppelingen voor 3kW", "Nee, de juiste koppeling is niet gemonteerd"],
+         "fout": ["Nee, de juiste koppeling is niet gemonteerd"], "toon_als": {"vraag": "filter_bon", "is": ["Ja"]}}
+      ]
+    },
+    {
+      "titel": "Filterkist",
+      "vragen": [
+        {"id": "filterkist_bon", "type": "keuze", "label": "Optie filterkist aanwezig op de bon?", "opties": ["Ja", "Nee"]},
+        {"id": "filterkist_gat", "type": "keuze", "label": "Filtergat gemaakt?",
+         "hint": "Als er een filterkist is verkocht laten we aan de tub een gat open (2 planken breed) bij de filterpositie, zodat je de pomp weer makkelijk kunt aansluiten.",
+         "opties": ["Ja", "Nee"], "toon_als": {"vraag": "filterkist_bon", "is": ["Ja"]}}
+      ]
+    },
+    {
+      "titel": "Schades",
+      "vragen": [
+        {"id": "schade", "type": "keuze", "label": "Schades aanwezig?",
+         "opties": ["Ja", "Nee", "Zijn al opgelost"],
+         "meldingen": {"Ja": "Stop met de eindcontrole. Eerst de schades (laten) oplossen voordat je doorgaat."}},
+        {"id": "schade_opgelost", "type": "keuze", "label": "Schades opgelost?",
+         "opties": ["Ja", "Nee", "Kan nu niet opgelost worden, moet naar de spuiterij"],
+         "toon_als": {"vraag": "schade", "is": ["Ja"]}}
+      ]
+    },
+    {
+      "titel": "Afwerking",
+      "vragen": [
+        {"id": "kit_kuip", "type": "keuze", "label": "Kit in de kuip?",
+         "hint": "Veeg aan de binnenzijde met je hand over alle inbouwdelen om te voelen of er nog kit aanwezig is.",
+         "opties": ["Ja", "Nee"], "meldingen": {"Ja": "Tub dient afgekeurd te worden."}},
+        {"id": "kit_afvoer_om", "type": "keuze", "label": "Kit om het afvoertje?", "opties": ["Ja", "Nee"]},
+        {"id": "kit_afvoer_in", "type": "keuze", "label": "Kit in het afvoertje?",
+         "hint": "Is er kit te zien achter het metalen roostertje?",
+         "opties": ["Ja", "Nee"], "meldingen": {"Ja": "Tub dient afgekeurd te worden."}},
+        {"id": "sticker", "type": "keuze", "label": "Ducktub-sticker aanwezig?",
+         "afbeelding": "img/ducktub-sticker.jpg",
+         "opties": ["Ja", "Nee"], "meldingen": {"Nee": "Tub dient afgekeurd te worden."}},
+        {"id": "onderzijde_schoon", "type": "keuze", "label": "Onderzijde van de tub schoon?",
+         "opties": ["Ja", "Nee"], "meldingen": {"Nee": "Tub dient afgekeurd te worden."}},
+        {"id": "stelblokjes", "type": "keuze", "label": "Heb je de stelblokjes laten zitten?",
+         "opties": ["Ja", "Nee"], "meldingen": {"Ja": "Graag weghalen."}},
+        {"id": "gekanteld", "type": "keuze", "label": "Is de tub op de juiste manier gekanteld?",
+         "opties": ["Ja, hij staat met een bodembalk richting de pallet", "Nee, hij leunt alleen met de glasvezelring op de pallet"],
+         "fout": ["Nee, hij leunt alleen met de glasvezelring op de pallet"]}
+      ]
+    }
+  ]
+}
