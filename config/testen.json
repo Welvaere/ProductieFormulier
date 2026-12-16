@@ -1,0 +1,83 @@
+{
+  "station": 4,
+  "titel": "Testen",
+  "secties": [
+    {
+      "titel": "Kachel",
+      "vragen": [
+        {"id": "kachel_bon", "type": "meerkeuze", "label": "Welke kachel staat er op de bon?",
+         "hint": "Vink alle toepasselijke opties aan.",
+         "opties": ["Welstove Medium/Large", "Welstove Pro", "Geen Welstove", "Biodiesel kachel",
+                    "Biodiesel kachel + Welstove medium/large", "Biodiesel kachel + Welstove Pro", "Luks kachel"]},
+        {"id": "kachel_voorbereid", "type": "keuze", "label": "Is de kachel juist voorbereid?",
+         "opties": ["Ja", "Nee"],
+         "meldingen": {"Nee": "Laat het probleem fixen. Stop met testen tot het is opgelost."}},
+        {"id": "kachel_fix", "type": "keuze", "label": "Laat het probleem fixen",
+         "opties": ["Het probleem is opgelost"],
+         "toon_als": {"vraag": "kachel_voorbereid", "is": ["Nee"]}}
+      ]
+    },
+    {
+      "titel": "Inbouwopties",
+      "vragen": [
+        {"id": "inbouw_tub", "type": "meerkeuze", "label": "Welke inbouwopties zitten er in de Ducktub?",
+         "hint": "Vink alle toepasselijke opties aan.",
+         "opties": ["Lampje(s)", "Jetsysteem (1 of 2)", "Bubbelstysteem", "Balboa 3kw", "Balboa 6kw", "Grote afvoer", "Geen opties"]},
+        {"id": "inbouw_voorbereid", "type": "keuze", "label": "Zijn de inbouw opties juist voorbereid?",
+         "opties": ["Ja", "Nee"],
+         "meldingen": {"Nee": "Laat het probleem fixen. Stop met testen tot het is opgelost."}},
+        {"id": "inbouw_fix", "type": "keuze", "label": "Laat het probleem fixen",
+         "opties": ["Het probleem is opgelost"],
+         "toon_als": {"vraag": "inbouw_voorbereid", "is": ["Nee"]}}
+      ]
+    },
+    {
+      "titel": "Filtersysteem",
+      "vragen": [
+        {"id": "graden_bon", "type": "tekst", "label": "Bon - Welke graden zit het filtersysteem?"},
+        {"id": "graden_tub", "type": "tekst", "label": "Ducktub - welke graden filtersysteem?"},
+        {"id": "graden_gelijk", "type": "keuze", "label": "Komen de graden overeen?",
+         "opties": ["Ja", "Nee"],
+         "meldingen": {"Nee": "Laat het probleem fixen. Stop met testen tot het is opgelost."}},
+        {"id": "graden_fix", "type": "keuze", "label": "Laat het probleem fixen",
+         "opties": ["Het probleem is opgelost"],
+         "toon_als": {"vraag": "graden_gelijk", "is": ["Nee"]}}
+      ]
+    },
+    {
+      "titel": "Testen",
+      "vragen": [
+        {"id": "lek", "type": "keuze", "label": "Is de tub ergens lek?", "opties": ["Ja", "Nee"],
+         "fout": ["Ja"]},
+        {"id": "lek_waar", "type": "tekst", "label": "Waar lekt de tub?",
+         "toon_als": {"vraag": "lek", "is": ["Ja"]}},
+        {"id": "lek_gefixt", "type": "keuze", "label": "Is het gefixt?", "opties": ["Ja", "Nee"],
+         "meldingen": {"Nee": "Laat het probleem fixen. Stop met testen tot het is opgelost."},
+         "toon_als": {"vraag": "lek", "is": ["Ja"]}},
+        {"id": "lek_fix", "type": "keuze", "label": "Laat het probleem fixen",
+         "opties": ["Het probleem is opgelost"],
+         "toon_als": {"vraag": "lek_gefixt", "is": ["Nee"]}}
+      ]
+    },
+    {
+      "titel": "Systemen",
+      "vragen": [
+        {"id": "systemen", "type": "keuze", "label": "Doen alle systemen het?", "opties": ["Ja", "Nee"],
+         "fout": ["Nee"]},
+        {"id": "systemen_kapot", "type": "tekst", "label": "Wat is er kapot?",
+         "toon_als": {"vraag": "systemen", "is": ["Nee"]}},
+        {"id": "systemen_gefixt", "type": "keuze", "label": "Is het gefixt?", "opties": ["Ja", "Nee"],
+         "meldingen": {"Nee": "Laat het probleem fixen. Stop met testen tot het is opgelost."},
+         "toon_als": {"vraag": "systemen", "is": ["Nee"]}},
+        {"id": "systemen_fix", "type": "keuze", "label": "Laat het probleem fixen",
+         "opties": ["Het probleem is opgelost"],
+         "toon_als": {"vraag": "systemen_gefixt", "is": ["Nee"]}}
+      ]
+    },
+    {
+      "titel": "Afsluiting",
+      "intro": "Laat de tub weer leeglopen en breng naar station 5.",
+      "vragen": []
+    }
+  ]
+}
