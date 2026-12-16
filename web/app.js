@@ -279,6 +279,19 @@ async function viewForm(app, id) {
     body: { [key]: form[key] } }));
   const saveSection = (n) => queueSave(`s:${id}:${n}`, () => api(`forms/${encodeURIComponent(id)}/stations/${n}`, { method: "PUT", body: form.stations[n] }));
 
+  // Verwijderen: bevestiging + PIN; de server verplaatst het bestand naar data/verwijderd/.
+  const deleteForm = async () => {
+    if (!confirm(`Bon ${form.dealnummer} (${form.kuipcode}) verwijderen?`)) return;
+    const pin = prompt("PIN om te verwijderen:");
+    if (!pin) return;
+    try {
+      await flushSaves();
+      await api(`forms/${encodeURIComponent(id)}/verwijderen`, { method: "POST", body: { pin } });
+      toast("Bon verwijderd");
+      location.hash = "#/";
+    } catch (e) { toast(e.message, true); }
+  };
+
   const draw = () => {
     const scrollY = window.scrollY;
     wrap.replaceChildren(
@@ -286,7 +299,8 @@ async function viewForm(app, id) {
         h("a", { class: "btn ghost", href: "#/" }, t("back")),
         h("div", { class: "row", style: "flex:0 0 auto" },
           h("button", { class: "ghost", onclick: () => { const was = showAll; showAll = true; draw(); window.print(); showAll = was; draw(); } }, t("print")),
-          h("a", { class: "btn ghost", href: `/api/forms/${encodeURIComponent(id)}/export.xlsx` }, t("exportOne")))),
+          h("a", { class: "btn ghost", href: `/api/forms/${encodeURIComponent(id)}/export.xlsx` }, t("exportOne")),
+          h("button", { class: "ghost", style: "color:var(--bad)", onclick: deleteForm }, "Verwijderen"))),
       h("div", { class: "card head-card" },
         h("div", { class: "row" },
           HEADER_FIELDS.map((def) => headerField(def, form[def.key], (v, err) => { if (!err) { form[def.key] = v; saveHeader(def.key); } }).el))),
