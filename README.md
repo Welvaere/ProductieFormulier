@@ -40,3 +40,7 @@ binnen een minuut een melding "Er is een nieuwe versie".
 
 De PIN staat in `data/update_pin` (alleen de cijfers) of in de omgevingsvariabele `UPDATE_PIN`. Zonder PIN staat
 updaten uit. Updaten werkt alleen als op de server `main` is uitgecheckt en er geen lokale wijzigingen zijn.
+
+## Vragen?
+
+Je mag contact opnemen met de ICTer
