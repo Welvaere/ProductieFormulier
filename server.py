@@ -372,10 +372,11 @@ def update_pin():
     return pin
 
 
-def api_update(body):
+def check_pin(body):
+    """Beheeracties (updaten, bon verwijderen) vragen dezelfde PIN; na 5 foute pogingen een minuut wachten."""
     pin = update_pin()
     if not pin:
-        raise ApiError(403, "Updaten staat uit: zet een PIN in data/update_pin")
+        raise ApiError(403, "Staat uit: zet een PIN in data/update_pin")
     if time.time() < PIN_FAILS["tot"]:
         raise ApiError(429, "Te veel foute pogingen, wacht even")
     if not hmac.compare_digest(clean_str(body.get("pin"), 100).encode(), pin.encode()):
@@ -384,6 +385,23 @@ def api_update(body):
             PIN_FAILS.update(n=0, tot=time.time() + 60)
         raise ApiError(403, "Onjuiste PIN")
     PIN_FAILS["n"] = 0
+
+
+def api_delete_form(form_id, body):
+    """Verplaatst het formulier naar data/verwijderd/ (terug te zetten door het terug te kopieren)."""
+    check_pin(body)
+    with LOCK:
+        p = form_path(form_id)
+        if not p.exists():
+            raise ApiError(404, "Formulier niet gevonden")
+        dest = DATA_DIR / "verwijderd"
+        dest.mkdir(parents=True, exist_ok=True)
+        os.replace(p, dest / f"{form_id}_{datetime.now():%Y%m%d-%H%M%S}.json")
+    return {"verwijderd": form_id}
+
+
+def api_update(body):
+    check_pin(body)
     if not UPDATE_LOCK.acquire(blocking=False):
         raise ApiError(409, "Er loopt al een update")
     try:
@@ -656,6 +674,8 @@ class Handler(BaseHTTPRequestHandler):
             rest = p[2:]
             if not rest and method == "GET":
                 return self.send_json(load_form(fid))
+            if rest == ["verwijderen"] and method == "POST":
+                return self.send_json(api_delete_form(fid, self.read_body()))
             if rest == ["header"] and method == "PUT":
                 return self.send_json(api_save_header(fid, self.read_body()))
             if rest == ["export.xlsx"] and method == "GET":

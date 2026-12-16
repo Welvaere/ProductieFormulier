@@ -16,7 +16,8 @@ Opties (omgevingsvariabelen): `PORT` (standaard 8000), `DATA_DIR` (standaard `./
 - `data/forms/<deal>_<kuip>.json` – één bestand per formulier (leesbare JSON)
 - `data/config.json` – de lijst met namen (beheer via "Config" in de app)
 
-Back-up = de map `data/` kopiëren. Een formulier verwijderen = het bestand verwijderen.
+Back-up = de map `data/` kopiëren. Een formulier verwijderen kan in de app (knop "Verwijderen" op de bon, met PIN): het bestand wordt
+  verplaatst naar `data/verwijderd/` en kan daar worden teruggehaald door het terug te kopiëren naar `data/forms/`.
 
 ## Aanpassen
 
@@ -38,7 +39,7 @@ Config → "Software-update": haalt met `git pull --ff-only` de nieuwste versie 
 `Restart=on-failure` hebben). Bij een fout wordt teruggezet naar de vorige commit. Andere Chromebooks krijgen
 binnen een minuut een melding "Er is een nieuwe versie".
 
-De PIN staat in `data/update_pin` (alleen de cijfers) of in de omgevingsvariabele `UPDATE_PIN`. Zonder PIN staat
+De PIN (ook voor het verwijderen van een bon) staat in `data/update_pin` (alleen de cijfers) of in de omgevingsvariabele `UPDATE_PIN`. Zonder PIN staat
 updaten uit. Updaten werkt alleen als op de server `main` is uitgecheckt en er geen lokale wijzigingen zijn.
 
 ## Vragen?
