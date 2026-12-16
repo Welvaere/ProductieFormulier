@@ -30,7 +30,8 @@ a { color: var(--brand); }
   display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between;
   padding: .6rem 1rem; background: var(--brand); color: var(--brand-ink);
 }
-.brand { color: inherit; font-weight: 700; font-size: 1.2rem; text-decoration: none; }
+.brand { color: inherit; font-weight: 700; font-size: 1.2rem; text-decoration: none; display: flex; align-items: center; gap: .6rem; }
+.brand .logo { height: 40px; width: auto; display: block; }
 .who { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
 .who label { display: flex; gap: .4rem; align-items: center; font-size: .9rem; }
 .who select { min-height: 44px; }
