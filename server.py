@@ -6,11 +6,15 @@ Names for the dropdowns live in DATA_DIR/config.json.
 
 Run:  .venv/bin/python server.py        (env: PORT=8000, DATA_DIR=./data)
 """
+import hmac
 import io
 import json
 import os
 import re
+import subprocess
+import sys
 import threading
+import time
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,26 +28,30 @@ CONFIG_FILE = DATA_DIR / "config.json"
 STATIONS = json.loads((ROOT / "config" / "stations.json").read_text(encoding="utf-8"))["stations"]
 
 
-def attach_eindcontrole():
-    """Hangt de vragenlijst uit config/eindcontrole.json aan het station dat daarin staat."""
-    path = ROOT / "config" / "eindcontrole.json"
-    if not path.exists():
-        return
-    ec = json.loads(path.read_text(encoding="utf-8"))
-    nummer = ec.pop("station")
-    station = next(s for s in STATIONS if s["nummer"] == nummer)
-    seen = set()
-    for sectie in ec["secties"]:
-        for q in sectie["vragen"]:
-            cond = q.get("toon_als")
-            # een vraag mag alleen afhangen van een eerdere vraag, en id's zijn uniek
-            if q["id"] in seen or (cond and cond["vraag"] not in seen):
-                raise ValueError(f"config/eindcontrole.json: ongeldige vraag {q['id']!r}")
-            seen.add(q["id"])
-    station["eindcontrole"] = ec
+VRAGENLIJSTEN = ["eindcontrole.json", "testen.json"]  # elk bestand hoort bij het station dat erin staat
 
 
-attach_eindcontrole()
+def attach_vragenlijsten():
+    """Hangt de vragenlijsten uit config/ aan hun station (onder de sleutel "eindcontrole")."""
+    for naam in VRAGENLIJSTEN:
+        path = ROOT / "config" / naam
+        if not path.exists():
+            continue
+        ec = json.loads(path.read_text(encoding="utf-8"))
+        nummer = ec.pop("station")
+        station = next(s for s in STATIONS if s["nummer"] == nummer)
+        seen = set()
+        for sectie in ec["secties"]:
+            for q in sectie["vragen"]:
+                cond = q.get("toon_als")
+                # een vraag mag alleen afhangen van een eerdere vraag, en id's zijn uniek
+                if q["id"] in seen or (cond and cond["vraag"] not in seen):
+                    raise ValueError(f"config/{naam}: ongeldige vraag {q['id']!r}")
+                seen.add(q["id"])
+        station["eindcontrole"] = ec
+
+
+attach_vragenlijsten()
 STATION_NUMBERS = [s["nummer"] for s in STATIONS]
 LAST_STATION = max(STATION_NUMBERS)
 DONE = LAST_STATION + 1  # huidig_station value of a finished form
@@ -184,6 +192,10 @@ def clean_section(station, body):
                 continue
             if q["type"] == "keuze":
                 v = v if v in q["opties"] else ""
+            elif q["type"] == "meerkeuze":
+                # opgeslagen als "a, b" in de volgorde van de opties
+                gekozen = {x.strip() for x in v.split(",")}
+                v = ", ".join(o for o in q["opties"] if o in gekozen)
             else:
                 v = clean_str(v, 1000)
             if v:
@@ -327,6 +339,89 @@ def api_save_config(body):
     with LOCK:
         write_json(CONFIG_FILE, {"namen": clean})
     return {"namen": clean}
+
+
+# ---------------------------------------------------------------- Updaten (knop in Config)
+
+UPDATE_EXIT_CODE = 75  # niet-0, zodat systemd (Restart=on-failure) de server opnieuw start
+UPDATE_LOCK = threading.Lock()
+PIN_FAILS = {"n": 0, "tot": 0.0}
+
+
+def git(*args, timeout=60):
+    r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def git_version():
+    try:
+        code, out = git("rev-parse", "--short", "HEAD")
+        return out if code == 0 else "onbekend"
+    except (OSError, subprocess.SubprocessError):
+        return "onbekend"
+
+
+RUNNING_VERSION = git_version()
+
+
+def update_pin():
+    """PIN uit de omgevingsvariabele UPDATE_PIN of uit data/update_pin (niet in config.json: dat wordt overschreven)."""
+    pin = os.environ.get("UPDATE_PIN", "").strip()
+    if not pin and (DATA_DIR / "update_pin").exists():
+        pin = (DATA_DIR / "update_pin").read_text(encoding="utf-8").strip()
+    return pin
+
+
+def api_update(body):
+    pin = update_pin()
+    if not pin:
+        raise ApiError(403, "Updaten staat uit: zet een PIN in data/update_pin")
+    if time.time() < PIN_FAILS["tot"]:
+        raise ApiError(429, "Te veel foute pogingen, wacht even")
+    if not hmac.compare_digest(clean_str(body.get("pin"), 100).encode(), pin.encode()):
+        PIN_FAILS["n"] += 1
+        if PIN_FAILS["n"] >= 5:
+            PIN_FAILS.update(n=0, tot=time.time() + 60)
+        raise ApiError(403, "Onjuiste PIN")
+    PIN_FAILS["n"] = 0
+    if not UPDATE_LOCK.acquire(blocking=False):
+        raise ApiError(409, "Er loopt al een update")
+    try:
+        code, branch = git("rev-parse", "--abbrev-ref", "HEAD")
+        if code != 0 or branch != "main":
+            raise ApiError(409, f"Updaten kan alleen op de branch main (nu: {branch or 'onbekend'})")
+        if git("status", "--porcelain", "--untracked-files=no")[1]:
+            raise ApiError(409, "Er staan lokale wijzigingen op de server; die moeten eerst weg")
+        old = git("rev-parse", "HEAD")[1]
+        code, out = git("pull", "--ff-only", timeout=120)
+        if code != 0:
+            raise ApiError(502, "git pull mislukt: " + out[-500:])
+        new = git("rev-parse", "HEAD")[1]
+        if new == old:
+            return {"bijgewerkt": False, "versie": RUNNING_VERSION, "bericht": "Al up-to-date"}
+
+        def rollback(reason):
+            git("reset", "--hard", old)
+            raise ApiError(500, f"Update mislukt, teruggezet naar de vorige versie. {reason}"[:600])
+
+        pip = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", "requirements.txt"],
+                             cwd=ROOT, capture_output=True, text=True, timeout=300)
+        if pip.returncode != 0:
+            rollback("pip: " + (pip.stdout + pip.stderr).strip()[-400:])
+        # proefimport: een syntaxfout of kapotte config in de nieuwe versie komt hier naar boven
+        check = subprocess.run([sys.executable, "-c", "import server"], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        if check.returncode != 0:
+            rollback("Controle: " + check.stderr.strip()[-400:])
+
+        def restart():
+            time.sleep(0.5)  # laat het antwoord eerst weggaan
+            with LOCK:  # wacht tot een lopende opslag klaar is
+                os._exit(UPDATE_EXIT_CODE)
+
+        threading.Thread(target=restart, daemon=True).start()
+        return {"bijgewerkt": True, "versie": git_version(), "bericht": "Bijgewerkt, de server herstart"}
+    finally:
+        UPDATE_LOCK.release()
 
 
 # ---------------------------------------------------------------- Excel export
@@ -536,6 +631,10 @@ class Handler(BaseHTTPRequestHandler):
     def handle_api(self, method, p):
         if p == ["stations"] and method == "GET":
             return self.send_json({"stations": STATIONS, "klaar": DONE})
+        if p == ["version"] and method == "GET":
+            return self.send_json({"versie": RUNNING_VERSION})
+        if p == ["update"] and method == "POST":
+            return self.send_json(api_update(self.read_body()))
         if p == ["config"]:
             if method == "GET":
                 return self.send_json(load_config())

@@ -369,6 +369,20 @@ async function viewForm(app, id) {
         if (q.type === "tekst")
           return h("label", { class: "field ec-q" }, q.label, hint(q),
             h("input", { value: v, disabled: dis, oninput: (e) => { ans[q.id] = e.target.value; change(); } }));
+        if (q.type === "meerkeuze") {
+          const picked = () => v.split(", ").filter(Boolean);
+          return h("div", { class: "ec-q" },
+            h("div", { class: "check" }, h("span", { class: "label" }, q.label, hint(q)),
+              h("div", { class: "seg text" }, q.opties.map((o) =>
+                h("button", { type: "button", disabled: dis, class: picked().includes(o) ? "on pick" : "pick",
+                  onclick: () => {
+                    const now = new Set(picked());
+                    now.has(o) ? now.delete(o) : now.add(o);
+                    const joined = q.opties.filter((x) => now.has(x)).join(", ");
+                    if (joined) ans[q.id] = joined; else delete ans[q.id];
+                    paint(); change();
+                  } }, o)))));
+        }
         const bad = (o) => (q.fout || []).includes(o) || !!q.meldingen?.[o];
         return h("div", { class: "ec-q" },
           h("div", { class: "check" }, h("span", { class: "label" }, q.label, hint(q)),
@@ -381,7 +395,8 @@ async function viewForm(app, id) {
       const paint = () => box.replaceChildren(h("h3", {}, EC.titel),
         ...EC.secties.map((s) => {
           const qs = s.vragen.filter(visible);
-          return qs.length ? h("div", { class: "ec-sec" }, h("h4", {}, s.titel), h("div", { class: "ec-list" }, qs.map(question))) : null;
+          return qs.length || s.intro ? h("div", { class: "ec-sec" }, h("h4", {}, s.titel),
+            s.intro ? h("p", { class: "ec-intro" }, s.intro) : null, h("div", { class: "ec-list" }, qs.map(question))) : null;
         }).filter(Boolean)); // replaceChildren zou een null als de tekst "null" tonen
       paint();
       return box;
@@ -479,9 +494,49 @@ async function viewConfig(app) {
         h("p", { class: "muted" }, "Deze namen kunnen de stations kiezen. Ze worden bewaard in data/config.json."),
         h("ul", { class: "names" }, names.map((n, i) => h("li", {}, n,
           h("button", { class: "ghost small", onclick: async () => { names.splice(i, 1); try { await save(); } catch (e) { toast(e.message, true); } draw(); } }, t("remove"))))),
-        h("div", { class: "row" }, input, h("button", { onclick: add }, t("addName")))));
+        h("div", { class: "row" }, input, h("button", { onclick: add }, t("addName")))),
+      updateCard());
   };
   draw();
+}
+
+/* ---------- software-update (git pull + herstart, met PIN) ---------- */
+function updateCard() {
+  const pin = h("input", { type: "password", inputmode: "numeric", autocomplete: "off", placeholder: "PIN" });
+  const status = h("p", { class: "muted" });
+  const btn = h("button", { onclick: async () => {
+    btn.disabled = true;
+    status.textContent = "Bezig met updaten…";
+    try {
+      const r = await api("update", { method: "POST", body: { pin: pin.value } });
+      status.textContent = r.bericht + (r.bijgewerkt ? " (" + r.versie + ")" : "");
+      if (r.bijgewerkt) await waitForRestart(S.versie);
+    } catch (e) { status.textContent = ""; toast(e.message, true); }
+    btn.disabled = false;
+    pin.value = "";
+  } }, "Update");
+  return h("div", { class: "card" }, h("h2", {}, "Software-update"),
+    h("p", { class: "muted" }, "Haalt de nieuwste versie op en herstart de server. Huidige versie: " + (S.versie || "onbekend")),
+    h("div", { class: "row" }, pin, btn), status);
+}
+// Na een update gaat de server even uit: wacht tot hij terug is met een nieuwe versie en laad dan de pagina opnieuw.
+async function waitForRestart(oud) {
+  for (let i = 0; i < 60; i++) {
+    await new Promise((r) => setTimeout(r, 1000));
+    try { if ((await api("version")).versie !== oud) return location.reload(); } catch { /* server nog uit */ }
+  }
+  toast("De server is niet teruggekomen, controleer de server", true);
+}
+// Andere Chromebooks: melding als de server een nieuwere versie draait dan deze pagina.
+function watchVersion() {
+  setInterval(async () => {
+    try {
+      const v = (await api("version")).versie;
+      if (S.versie && v !== S.versie && !$("#newversion"))
+        document.body.append(h("div", { id: "newversion", class: "update-banner" }, "Er is een nieuwe versie. ",
+          h("button", { onclick: () => location.reload() }, "Herlaad")));
+    } catch { /* server tijdelijk weg */ }
+  }, 60000);
 }
 
 /* ---------- start ---------- */
@@ -489,10 +544,12 @@ async function viewConfig(app) {
   try {
     const [st, cfg] = await Promise.all([api("stations"), api("config")]);
     S.stations = st.stations; S.klaar = st.klaar; S.namen = cfg.namen;
+    S.versie = (await api("version")).versie;
   } catch (e) {
     $("#app").textContent = "Kan de server niet bereiken: " + e.message;
     return;
   }
   renderWho();
   route();
+  watchVersion();
 })();

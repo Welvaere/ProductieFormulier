@@ -118,6 +118,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .ec h4 { margin-top: .9rem; }
 }
 .seg button.on.pick { background: #d3e6e2; border-color: var(--brand); color: var(--brand); }
+.ec-intro { margin: .3rem 0; font-weight: 600; }
 .ec-hint { display: block; color: var(--muted); font-size: .85rem; margin-top: .1rem; }
 .ec-melding { margin-top: .4rem; padding: .5rem .8rem; border-radius: 8px; background: var(--bad-bg); color: var(--bad); font-weight: 600; }
 .ec-img { display: block; margin-top: .5rem; width: 140px; height: 140px; border-radius: 8px; border: 1px solid var(--line); }
@@ -197,3 +198,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .prefixed .prefix { display: flex; align-items: center; padding: 0 .8rem; font-weight: 700; color: var(--ink);
   background: #e7ebf1; border: 1px solid var(--line); border-right: 0; border-radius: 8px 0 0 8px; }
 .prefixed input { border-radius: 0 8px 8px 0; }
+
+.update-banner { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: .7rem 1rem; text-align: center; font-weight: 600; background: #fff3cd; border-top: 1px solid #e0c36a; }
+@media print { .update-banner { display: none; } }
